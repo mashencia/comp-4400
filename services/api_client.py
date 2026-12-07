@@ -1,52 +1,27 @@
 import requests
 
 BACKEND_URL = "http://localhost:8000/chat"
-USE_STUB = True  # change to False when Maria's endpoint works
-
-STUBS = {
-    "mountain": {
-        "theme": "mountain",
-        "analogy": "Imagine you're hiking up a mountain. At one exact spot on the trail, picture laying a straight stick on the ground so it just touches the path and points the same way the path is going. That stick shows exactly how steep the trail is right there.",
-        "function": "f(x) = x^2",
-        "connection": "The mountain trail is the curve f(x) = x^2. The stick is the tangent line. Its tilt is the derivative f'(x) = 2x, so at x = 1 the trail climbs with a steepness of 2.",
-        "plot_spec": {"expr": "x**2", "x0": 1.0},
-        "math_ok": True,
-    },
-    "ski": {
-        "theme": "ski",
-        "analogy": "Imagine you're at the top of a ski hill. For every step you slide forward, you drop 3 steps down. A steep hill drops a lot for each step forward, and a gentle hill drops only a little. That 'drop per step forward' is the slope.",
-        "function": "f(x) = 3x",
-        "connection": "The hill is the straight line f(x) = 3x. Each step forward (x) changes the height (y) by 3, so the slope is rise over run = 3/1 = 3. It never changes, because the hill is perfectly straight.",
-        "plot_spec": {"expr": "3*x", "x0": 1.0},
-        "math_ok": True,
-    },
-    "water": {
-        "theme": "water",
-        "analogy": "Imagine a water tank filling up. The water level is y and the time is x. dy/dx asks one simple question: 'right now, how fast is the water level rising?' Early on it may rise slowly, and later it may rush up.",
-        "function": "y = 0.5x^2",
-        "connection": "dy/dx means 'a tiny change in water level (dy) divided by a tiny change in time (dx)'. For y = 0.5x^2, dy/dx = x, so at 2 minutes the water is rising at 2 units per minute.",
-        "plot_spec": {"expr": "0.5*x**2", "x0": 2.0},
-        "math_ok": True,
-    },
-}
 
 
-def _pick_story(question: str) -> dict:
-    q = question.lower()
-    if "dy/dx" in q or "dx" in q:
-        return STUBS["water"]
-    if "slope" in q:
-        return STUBS["ski"]
-    return STUBS["mountain"]
+class BackendError(RuntimeError):
+    """Raised when the API cannot provide a valid chat reply."""
 
 
-def ask_backend(question: str, topic: str = "derivatives") -> dict:
-    if USE_STUB:
-        return _pick_story(question)
-    r = requests.post(
-        BACKEND_URL,
-        json={"question": question, "topic": topic},
-        timeout=120,
-    )
-    r.raise_for_status()
-    return r.json()
+def ask_backend(question: str) -> str:
+    try:
+        response = requests.post(
+            BACKEND_URL,
+            json={"message": question},
+            timeout=120,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except requests.RequestException as exc:
+        raise BackendError(f"API request failed: {exc}") from exc
+    except ValueError as exc:
+        raise BackendError("API returned invalid JSON.") from exc
+
+    reply = payload.get("reply") if isinstance(payload, dict) else None
+    if not isinstance(reply, str) or not reply.strip():
+        raise BackendError("API response did not contain a chat reply.")
+    return reply.strip()
