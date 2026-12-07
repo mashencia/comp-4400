@@ -1,5 +1,5 @@
 import streamlit as st
-from plotting import pick_plot
+from plotting import MAKERS, choose_plot, split_plot_tag
 from services.api_client import BackendError, ask_backend
 from ui.styles import apply_styles
 from ui.components import render_answer
@@ -25,8 +25,8 @@ PLOT_FUNCTIONS = {
 
 
 @st.cache_data(show_spinner=False)
-def build_plot(question, expr):
-    return pick_plot(question, expr)
+def build_plot(plot_name, expr):
+    return MAKERS[plot_name](expr)
 
 
 if "history" not in st.session_state:
@@ -65,8 +65,8 @@ answers = [m for m in history if m["role"] == "assistant"]
 if answers:
     n = len(answers)
     question = answers[-1]["question"]
-    default_function = next(iter(PLOT_FUNCTIONS))
-    plot_name, fig = build_plot(question, PLOT_FUNCTIONS[default_function])
+    # LLM picks plot. keyword fallback
+    plot_name, source = choose_plot(question, answers[-1].get("plot"))
 
     if plot_name is not None:
         st.subheader("Try it yourself")
@@ -82,11 +82,7 @@ if answers:
             st.feedback("thumbs", key=f"fb_{n}")
 
         with right:
-            if selected_function != default_function:
-                plot_name, fig = build_plot(
-                    question,
-                    PLOT_FUNCTIONS[selected_function],
-                )
+            fig = build_plot(plot_name, PLOT_FUNCTIONS[selected_function])
             st.caption(f"Interactive {plot_name} graph")
             st.plotly_chart(fig, width="stretch")
 
@@ -109,10 +105,12 @@ if user_input:
                 except BackendError as exc:
                     st.error(f"Algebro couldn't get a response from the server: {exc}")
                 else:
+                    reply, plot_tag = split_plot_tag(reply)  # strip [PLOT:...] from the shown text
                     st.session_state["history"].append({
                         "role": "assistant",
                         "reply": reply,
                         "question": user_input,
+                        "plot": plot_tag,
                     })
                     st.toast("New explanation ready")
                     st.rerun()

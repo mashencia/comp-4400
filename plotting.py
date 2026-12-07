@@ -3,6 +3,7 @@
 import numpy as np
 import plotly.graph_objects as go
 import sympy as sp
+import re
 from plotly.subplots import make_subplots
 
 X = sp.symbols("x")
@@ -299,10 +300,36 @@ PLOTS = [
 ]
 
 
-def pick_plot(user_text, expr_str="x**2", **kwargs):
-    """return (plot name, figure) for the first matching keyword, or (None, None)."""
+# LLM picks from these. plot name -> function
+MAKERS = {name: make_plot for name, _, make_plot in PLOTS}
+
+# matches the tag the LLM adds at the end of its reply, e.g. [PLOT:tangent]
+PLOT_TAG = re.compile(r"\[\s*PLOT\s*:\s*([^\]]*?)\s*\]", re.IGNORECASE)
+
+
+def split_plot_tag(reply):
+    """pull the [PLOT:name] tag out of the LLM's reply"""
+    match = PLOT_TAG.search(reply)
+    name = match.group(1).lower() if match else None
+    return PLOT_TAG.sub("", reply).strip(), name
+
+
+def choose_plot(user_text, llm_choice=None):
+    """return (plot name, "ai" or "keywords"), or (None, None) if nothing fits.
+    the LLM's pick wins if it's on the menu. anything else (no tag, "none",
+    a made-up name) falls back to the keyword lookup."""
+    if llm_choice in MAKERS:
+        return llm_choice, "ai"
     text = user_text.lower()
-    for name, keywords, make_plot in PLOTS:
+    for name, keywords, _ in PLOTS:
         if any(k in text for k in keywords):
-            return name, make_plot(expr_str, **kwargs)
+            return name, "keywords"
     return None, None
+
+
+def pick_plot(user_text, expr_str="x**2", llm_choice=None, **kwargs):
+    """return (plot name, figure), or (None, None)."""
+    name, _ = choose_plot(user_text, llm_choice)
+    if name is None:
+        return None, None
+    return name, MAKERS[name](expr_str, **kwargs)
