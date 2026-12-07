@@ -3,3 +3,6 @@ requests
 numpy
 sympy
 matplotlib
+fastapi
+uvicorn
+ollama
