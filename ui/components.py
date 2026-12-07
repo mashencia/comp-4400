@@ -5,7 +5,6 @@ STORY_LABELS = {
     "mountain": "Mountain hike",
     "ski": "Ski slope",
     "water": "Water tank",
-    "bakery": "Bakery",
 }
 
 

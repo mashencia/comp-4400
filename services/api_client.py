@@ -28,21 +28,11 @@ STUBS = {
         "plot_spec": {"expr": "0.5*x**2", "x0": 2.0},
         "math_ok": True,
     },
-    "bakery": {
-        "theme": "bakery",
-        "analogy": "Imagine a bakery where the oven makes cookies faster and faster. To find the total cookies baked so far, you add up the cookies made in each tiny slice of time, minute after minute. Adding up tiny slices to get a total is what an integral does.",
-        "function": "total = integral of 2x dx = x^2",
-        "connection": "The rate of baking is 2x cookies per minute. Adding up all the tiny slices from 0 to x minutes gives the total, x^2 cookies. The integral undoes the derivative: the derivative of x^2 is 2x.",
-        "plot_spec": {"expr": "2*x", "x0": 3.0, "mode": "area"},
-        "math_ok": True,
-    },
 }
 
 
 def _pick_story(question: str) -> dict:
     q = question.lower()
-    if "integral" in q or "area" in q or "total" in q:
-        return STUBS["bakery"]
     if "dy/dx" in q or "dx" in q:
         return STUBS["water"]
     if "slope" in q:
