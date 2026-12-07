@@ -1,8 +1,9 @@
 streamlit
 requests
-numpy
-sympy
 matplotlib
 fastapi
 uvicorn
 ollama
+plotly
+sympy
+numpy
