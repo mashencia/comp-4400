@@ -1,1 +1,18 @@
+# Python
 __pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual environments
+venv/
+.venv/
+
+# Editor / tool folders
+.scratch/
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Model files
+*.gguf

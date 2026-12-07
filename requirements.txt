@@ -1,4 +1,9 @@
 streamlit
+requests
+matplotlib
+fastapi
+uvicorn
+ollama
 plotly
 sympy
 numpy
